@@ -115,6 +115,22 @@ struct Canvas
         }
     }
 
+    /// filled axis-aligned rectangle (native filled primitive in OFX 1.5 DrawSuite)
+    void fillRect(double x1, double y1, double x2, double y2)
+    {
+        if (useSuite()) {
+            const OfxPointD pts[2] = {{x1, y1}, {x2, y2}};
+            suite->draw(ctx, kOfxDrawPrimitiveRectangle, pts, 2);
+        } else {
+            glBegin(GL_QUADS);
+            glVertex2d(x1, y1);
+            glVertex2d(x2, y1);
+            glVertex2d(x2, y2);
+            glVertex2d(x1, y2);
+            glEnd();
+        }
+    }
+
     /// filled convex polygon
     void fillPolygon(const std::vector<OfxPointD>& pts)
     {
@@ -228,19 +244,6 @@ OfxRGBAColourF hueColorForAngle(double angleRad, float alpha)
     else              { r = c; b = x; }
     const double m = 0.14;
     return OfxRGBAColourF{(float)(r + m), (float)(g + m), (float)(b + m), alpha};
-}
-
-void primaryPolarDelta(int index, double vx, double vy, double& outHueDeg, double& outSatPct)
-{
-    ctm::Vec2 ref[3];
-    ctm::referenceVertices(ref);
-    const double refAng = std::atan2(ref[index].y, ref[index].x);
-    const double curAng = std::atan2(vy, vx);
-    double d = (curAng - refAng) * (180.0 / M_PI);
-    while (d > 180.0) d -= 360.0;
-    while (d < -180.0) d += 360.0;
-    outHueDeg = d;
-    outSatPct = std::sqrt(vx * vx + vy * vy) * 100.0;
 }
 
 void addFaded(Canvas& c, const OfxRGBAColourF& col, float alpha)
@@ -481,8 +484,26 @@ bool ChromaTriInteract::draw(const OFX::DrawArgs& args)
 
     c.begin();
 
-    // ---- 1. backdrop disc + 360-degree hue ring + polar grid ------------
-    addFaded(c, kBgColour, (float)(opacity * 0.88));
+    // ---- 1. semi-transparent gray backdrop block + hue ring + grid -------
+    {
+        const double pad = g.radius * 1.06;
+        c.colour(0.16f, 0.17f, 0.20f, (float)(opacity * 0.72));
+        c.fillRect(g.cx - pad, g.cy - pad, g.cx + pad, g.cy + pad);
+
+        // subtle frame border around the gray backdrop block
+        c.colour(0.45f, 0.48f, 0.55f, (float)(opacity * 0.45));
+        c.lineWidth(1.0f);
+        c.stipple(0);
+        std::vector<OfxPointD> box = {
+            {g.cx - pad, g.cy - pad},
+            {g.cx + pad, g.cy - pad},
+            {g.cx + pad, g.cy + pad},
+            {g.cx - pad, g.cy + pad},
+        };
+        c.outlineLoop(box);
+    }
+
+    addFaded(c, kBgColour, (float)(opacity * 0.55));
     c.fillEllipse(g.cx, g.cy, g.radius, g.radius, 64);
 
     // 360-degree segmented hue ring around the perimeter
@@ -494,7 +515,7 @@ bool ChromaTriInteract::draw(const OFX::DrawArgs& args)
         for (int i = 0; i < segs; ++i) {
             const double a0 = 2.0 * M_PI * i / segs;
             const double a1 = 2.0 * M_PI * (i + 1.08) / segs;
-            const OfxRGBAColourF hc = hueColorForAngle(0.5 * (a0 + a1), (float)(opacity * 0.68));
+            const OfxRGBAColourF hc = hueColorForAngle(0.5 * (a0 + a1), (float)(opacity * 0.78));
             c.colour(hc.r, hc.g, hc.b, hc.a);
             std::vector<OfxPointD> seg = {
                 OfxPointD{g.cx + ringR * std::cos(a0), g.cy + ringR * std::sin(a0)},
@@ -503,13 +524,13 @@ bool ChromaTriInteract::draw(const OFX::DrawArgs& args)
             c.lines(seg);
         }
 
-        // 6 primary/secondary sector labels (R, Y, G, C, B, M)
+        // 6 primary/secondary sector labels (R, Y, G, C, B, M) placed INSIDE the outer hue ring
         const char* secLabels[6] = {"R", "Y", "G", "C", "B", "M"};
         const double secAngles[6] = {-30.0, 30.0, 90.0, 150.0, 210.0, 270.0};
-        const double labelR = g.radius * 1.085;
+        const double labelR = g.radius * 0.865;
         for (int i = 0; i < 6; ++i) {
             const double rad = secAngles[i] * (M_PI / 180.0);
-            const OfxRGBAColourF hc = hueColorForAngle(rad, (float)(opacity * 0.90));
+            const OfxRGBAColourF hc = hueColorForAngle(rad, (float)(opacity * 0.92));
             c.colour(hc.r, hc.g, hc.b, hc.a);
             c.text(secLabels[i],
                    g.cx + labelR * std::cos(rad),
@@ -616,10 +637,13 @@ bool ChromaTriInteract::draw(const OFX::DrawArgs& args)
 
         c.colour(col.r, col.g, col.b, (float)(opacity * 0.98));
         c.fillEllipse(targetPts[k].x, targetPts[k].y, r, r, 32);
+        // bold coloured inner ring so handles stay vivid even if host polygon fill is hollow
+        c.lineWidth(hover ? 3.5f : 2.6f);
+        c.ellipse(targetPts[k].x, targetPts[k].y, r * 0.78, r * 0.78, 32);
 
         c.colour(kVertexOutline.r, kVertexOutline.g, kVertexOutline.b,
                  (float)(opacity * 0.95));
-        c.lineWidth(hover ? 2.4f : 1.6f);
+        c.lineWidth(hover ? 2.2f : 1.5f);
         c.ellipse(targetPts[k].x, targetPts[k].y, r, r, 32);
 
         // crisp R / G / B letter centered inside handle
@@ -652,31 +676,7 @@ bool ChromaTriInteract::draw(const OFX::DrawArgs& args)
                 c.lines(ray);
             }
             c.stipple(0);
-
-            // live ΔHue / Sat readout next to active handle
-            double dHue = 0.0, sat = 100.0;
-            primaryPolarDelta(k, v[k][0], v[k][1], dHue, sat);
-            char tip[64];
-            std::snprintf(tip, sizeof(tip), "%s %+.1f deg  %.0f%%", pNames[k], dHue, sat);
-            c.colour(0.96f, 0.97f, 1.0f, (float)(opacity * 0.98));
-            c.text(tip, targetPts[k].x, targetPts[k].y + r * 1.9,
-                   kOfxDrawTextAlignmentCenterH);
         }
-    }
-
-    // ---- 6. minimal surrounding cues (top badge + bottom shortcut hint) --
-    {
-        char topLabel[96];
-        std::snprintf(topLabel, sizeof(topLabel), "%s%s",
-                      mode == ctparam::kModeSource ? "Source" : "Target",
-                      hasNegative ? "  [WIDE]" : "");
-        addFaded(c, hasNegative ? kTargetLineWide : OfxRGBAColourF{0.88f, 0.91f, 0.96f, 1.0f},
-                 (float)(opacity * 0.92));
-        c.text(topLabel, g.cx, g.cy + g.radius * 1.18, kOfxDrawTextAlignmentCenterH);
-
-        addFaded(c, kRingColour, (float)(opacity * 0.72));
-        c.text("Shift:Sat  Opt:Hue  Cmd:Fine  2x:Reset",
-               g.cx, g.cy - g.radius * 1.18, kOfxDrawTextAlignmentCenterH);
     }
 
     c.end();
