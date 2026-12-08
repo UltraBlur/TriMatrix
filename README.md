@@ -6,13 +6,12 @@ English | [简体中文](README.zh-CN.md)
 
 ![TriMatrix OpenFX Overlay in DaVinci Resolve](docs/preview.jpg)
 
-## Why TriMatrix?
+## Features
 
-- **Visual, space-independent triangle control**: Dragging an equilateral triangle is symmetric across R, G, and B (no squashed blue corner like a CIE xy diagram). The widget defaults to the **off-canvas margin to the right of the video frame** so it stays out of the way of your picture.
-- **RGB Mixer luminance behavior by construction**: Every solved 3×3 matrix has **row sums locked to `1.0`**, so neutral grays and white balance never shift — identical to Resolve's RGB Mixer with *Preserve Luminance* enabled.
-- **Optional Strict Luma Lock (CIE Y)**: One toggle projects the matrix onto the constant-luminance 3×3 subspace of the selected input gamut while still keeping row sums at `1.0`.
-- **Linear-light color management**: Input/output gamut (14 gamuts) and transfer curves (16 curves, referencing [OpenDRT](https://github.com/jedypod/open-display-transform)) decode to linear light, apply the triangle matrix internally in **ACEScg (AP1)** for consistent ergonomics across all camera gamuts, and re-encode cleanly afterward.
-- **Pure 3×3 kernel**: Zero spatial awareness (`setNoSpatialAwareness(true)`), so Resolve can bake the node directly into a **3D LUT**, and the live 9-number readout in the Inspector can be copied straight into Resolve's RGB Mixer or a DCTL.
+- **Drag a triangle, not 9 sliders**: Pull the R / G / B handles beside the Viewer and watch the image and scopes update live.
+- **Neutrals stay neutral**: Every row automatically sums to `1.0` (same as Resolve's RGB Mixer *Preserve Luminance*), with an optional strict luma lock.
+- **Built-in color management**: 14 gamuts and 16 transfer curves (referencing [OpenDRT](https://github.com/jedypod/open-display-transform)) so the matrix always runs in linear light.
+- **LUT & DCTL ready**: Pure 3×3 math — bake directly with Resolve's **Generate LUT**, or copy the 9-number readout into an RGB Mixer or DCTL.
 
 > **Platform status**: Currently built and tested on **macOS Apple Silicon (`arm64`) + DaVinci Resolve (Metal)**. Windows, Linux, and Baselight have not been tested.
 

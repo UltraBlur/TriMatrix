@@ -8,11 +8,10 @@
 
 ## 核心特点
 
-- **空间无关的等边三角形交互**：三原色完全对称，没有 CIE xy 色度图中绿色过大、蓝色挤在角落的手感问题。控件默认停靠在 **Viewer 画面右侧的画外空白区**，不遮挡画面。
-- **天然等价 RGB Mixer 亮度保持**：解算出的 3×3 矩阵**每行之和严格等于 `1.0`**，中性灰阶和白平衡绝对不动，与达芬奇原生 RGB Mixer 勾选 *Preserve Luminance* 一致。
-- **可选 Strict Luma Lock（严格 CIE Y 保亮）**：勾选后通过纯 3×3 投影同时锁死当前色域的 CIE Y 亮度权重，行和仍保持 `1.0`。
-- **线性光输入/输出色彩转换**：内置 14 种色域与 16 种传输曲线（参考 [OpenDRT](https://github.com/jedypod/open-display-transform)），先在线性光下统一转入 **ACEScg (AP1)** 执行三角形矩阵（不同摄影机色域下手感完全一致），再无损转回输出编码。
-- **纯 3×3 像素级内核**：无空间邻域依赖，支持达芬奇原生 **Generate LUT** 直接烘焙 3D LUT；Inspector 面板实时显示 9 个矩阵系数，可直接抄录进 RGB Mixer 或 DCTL。
+- **拖三角形调矩阵**：在画面旁边直接拖 R / G / B 三个点，不用在 RGB Mixer 里手调 9 个滑块，画面和示波器实时跟着变。
+- **灰阶和白平衡不动**：矩阵每行之和自动锁定为 `1.0`（与达芬奇 RGB Mixer 保亮一致），也支持勾选严格锁亮度。
+- **自带输入/输出转换**：支持 14 种色域与 16 种 Log 曲线（参考 [OpenDRT](https://github.com/jedypod/open-display-transform)），自动在线性光下计算。
+- **支持导出 3D LUT**：纯 3×3 矩阵运算，达芬奇里可以直接 **Generate LUT**，也能直接抄出面板里的 9 个矩阵系数。
 
 > **支持范围说明**：目前仅在 **macOS Apple Silicon (`arm64`) + DaVinci Resolve (Metal)** 上编译并实测，暂未测试 Windows、Linux 或 Baselight。
 
