@@ -298,8 +298,10 @@ MatrixPack ChromaTriPlugin::computeMatrices(double t) const
     ctm::Mat3 T = sol.ok() ? sol.T : ctm::Mat3{};
 
     if (m_StrictLuma && m_StrictLuma->getValueAtTime(t)) {
+        // Lock CIE Y in the internal AP1 working space — because M_In->AP1 and
+        // M_AP1->Out preserve CIE Y, this preserves CIE Y across every gamut pair.
         double y0[3];
-        ctm::lumaCoefficients(pack.inGamut, y0);
+        ctm::lumaCoefficients(ctm::kMatrixWorkingGamut, y0);
         T = ctm::applyStrictLumaLock(T, y0);
     }
 

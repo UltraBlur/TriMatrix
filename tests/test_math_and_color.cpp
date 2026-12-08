@@ -567,21 +567,52 @@ static void testGamuts()
         CHECK(d < 1e-6);
     }
 
-    SECTION("buildPixelMatrix: same-gamut short circuit and round trip");
+    SECTION("buildPixelMatrix: internal AP1 working space, identity short-circuit & gamut invariance");
     {
         Vec2 v[3];
         referenceVertices(v);
         v[2].x *= 0.7;
         const Mat3 T = solveTriangleSafe(v, TriangleMode::Target);
 
-        const Mat3 same = buildPixelMatrix(T, kGamutDaVinciWG, -1);
-        CHECK_NEAR(maxAbsDiff(same, T), 0.0, 1e-15);
+        // Identity T with Same-as-Input short-circuits to exact identity
+        const Mat3 id = buildPixelMatrix(mat3Identity(), kGamutDaVinciWG, -1);
+        CHECK_NEAR(maxAbsDiff(id, mat3Identity()), 0.0, 1e-15);
 
-        // pushing a value through in->out and out->in must return it
+        // When Input == AP1 and Output == Same as Input, buildPixelMatrix == T directly
+        const Mat3 ap1Direct = buildPixelMatrix(T, kGamutACEScg, -1);
+        CHECK_NEAR(maxAbsDiff(ap1Direct, T), 0.0, 1e-15);
+
+        // Row sums remain strictly 1.0 in any gamut (neutral grey invariant)
+        const Mat3 inDWG = buildPixelMatrix(T, kGamutDaVinciWG, -1);
+        CHECK_NEAR(maxRowSumError(inDWG), 0.0, 1e-12);
+
+        // Physical gamut invariance: same XYZ colour encoded in DWG, AWG4, and Rec.709
+        // must produce the EXACT same output XYZ after TriMatrix!
+        const double xyzIn[3] = {0.35, 0.28, 0.14};
+        auto evalXYZ = [&](int g) {
+            double rgbIn[3], rgbOut[3];
+            mat3MulVec(xyzToRGB(g), xyzIn, rgbIn);
+            const Mat3 M = buildPixelMatrix(T, g, -1);
+            mat3MulVec(M, rgbIn, rgbOut);
+            double xyzOut[3];
+            mat3MulVec(rgbToXYZ(g), rgbOut, xyzOut);
+            return std::array<double, 3>{xyzOut[0], xyzOut[1], xyzOut[2]};
+        };
+        const auto xyzDWG = evalXYZ(kGamutDaVinciWG);
+        const auto xyzAWG = evalXYZ(kGamutARRIWG4);
+        const auto xyz709 = evalXYZ(kGamutRec709);
+        for (int c = 0; c < 3; ++c) {
+            CHECK_NEAR(xyzDWG[c], xyzAWG[c], 1e-12);
+            CHECK_NEAR(xyzDWG[c], xyz709[c], 1e-12);
+        }
+
+        // Cross-gamut conversion (ARRI WG3 -> Rec.709) followed by Rec.709 -> ARRI WG3
+        // must match the ARRI WG3 same-gamut matrix
         const Mat3 there = buildPixelMatrix(T, kGamutARRIWG3, kGamutRec709);
         const Mat3 back  = mat3Mul(xyzToRGB(kGamutARRIWG3),
                                    mat3Mul(rgbToXYZ(kGamutRec709), there));
-        CHECK_NEAR(maxAbsDiff(back, T), 0.0, 1e-9);
+        const Mat3 expectedWG3 = buildPixelMatrix(T, kGamutARRIWG3, -1);
+        CHECK_NEAR(maxAbsDiff(back, expectedWG3), 0.0, 1e-9);
     }
 }
 

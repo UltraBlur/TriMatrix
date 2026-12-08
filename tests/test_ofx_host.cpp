@@ -1016,7 +1016,7 @@ static void sweepReference(const SweepConfig& c, float M[9], int& inTF, int& out
 
     if (c.strict) {
         double y0[3];
-        ctm::lumaCoefficients(c.inGamut, y0);
+        ctm::lumaCoefficients(ctm::kMatrixWorkingGamut, y0);
         T = ctm::applyStrictLumaLock(T, y0);
     }
     T = ctm::applyMix(T, c.mix);
@@ -1894,8 +1894,10 @@ int main(int argc, char** argv)
             v.dv[1] = y;
         };
 
-        setChoice("in_oetf", 0);  // Linear
-        setChoice("out_oetf", 0); // Same as Input
+        setChoice("in_gamut", ctm::kGamutACEScg); // AP1: direct match against golden T
+        setChoice("out_gamut", 0);                // Same as Input
+        setChoice("in_oetf", 0);                  // Linear
+        setChoice("out_oetf", 0);                 // Same as Input
 
         g_srcPixels.assign((size_t)g_imgW * g_imgH * 4, 0.0f);
         unsigned seed = 12345u;

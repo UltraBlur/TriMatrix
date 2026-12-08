@@ -300,22 +300,36 @@ inline double log2linD(int tf, double x) { return ctmd_log2lin(tf, x); }
 // -----------------------------------------------------------------------------
 // the single matrix the pixel kernel executes
 //
-//   output gamut == input gamut (or "same as input"):
-//         M = T
-//   otherwise (merged on the CPU, CIE XYZ D65 as the pivot):
-//         M = M_XYZ->Out * M_In->XYZ * T
+//   The equilateral triangle matrix T always acts in ACEScg (AP1, D65-adapted)
+//   under the hood so that identical vertex edits produce identical physical
+//   colour transforms regardless of the timeline's Input Gamut:
+//
+//         M = M_AP1->Out * T * M_In->AP1
+//
+//   When T == I and Output == Input, M short-circuits to exact identity.
+//   Because M_In->AP1, T, and M_AP1->Out all map D65 [1,1,1]^T -> [1,1,1]^T,
+//   the composed matrix M still has row sums strictly equal to 1.0.
 //
 // `outGamut` < 0 means "Same as Input".
 // -----------------------------------------------------------------------------
+constexpr int kMatrixWorkingGamut = kGamutACEScg;
+
 inline Mat3 buildPixelMatrix(const Mat3& T, int inGamut, int outGamut)
 {
-    if (outGamut < 0 || outGamut == inGamut)
-        return T;
     if (inGamut < 0 || inGamut >= kGamutCount)
         inGamut = kGamutDaVinciWG;
-    if (outGamut >= kGamutCount)
-        outGamut = kGamutDaVinciWG;
-    return mat3Mul(xyzToRGB(outGamut), mat3Mul(rgbToXYZ(inGamut), T));
+    const int effOut = (outGamut < 0 || outGamut >= kGamutCount) ? inGamut : outGamut;
+
+    if (effOut == inGamut && matrixIsIdentity(T, 1e-12))
+        return mat3Identity();
+
+    const Mat3 inToWork  = (inGamut == kMatrixWorkingGamut)
+                               ? mat3Identity()
+                               : mat3Mul(xyzToRGB(kMatrixWorkingGamut), rgbToXYZ(inGamut));
+    const Mat3 workToOut = (effOut == kMatrixWorkingGamut)
+                               ? mat3Identity()
+                               : mat3Mul(xyzToRGB(effOut), rgbToXYZ(kMatrixWorkingGamut));
+    return mat3Mul(workToOut, mat3Mul(T, inToWork));
 }
 
 /// True when the plugin is a pure pass-through given these settings.
