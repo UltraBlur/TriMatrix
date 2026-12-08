@@ -1,0 +1,9 @@
+build/
+*.ofx.bundle/
+*.o
+*.air
+*.metallib
+*.zip
+.DS_Store
+*.swp
+*~
