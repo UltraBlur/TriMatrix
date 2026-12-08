@@ -4,6 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 **TriMatrix** is an interactive 3×3 color matrix OpenFX plugin for **DaVinci Resolve**. Instead of typing nine numbers into an RGB Mixer, you drag the **R / G / B** vertices of a symmetric equilateral triangle parked beside the Viewer and watch the image and scopes update in real time.
 
+![TriMatrix OpenFX Overlay in DaVinci Resolve](docs/preview.jpg)
+
 ## Why TriMatrix?
 
 - **Visual, space-independent triangle control**: Dragging an equilateral triangle is symmetric across R, G, and B (no squashed blue corner like a CIE xy diagram). The widget defaults to the **off-canvas margin to the right of the video frame** so it stays out of the way of your picture.

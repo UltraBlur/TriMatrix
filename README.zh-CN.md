@@ -4,6 +4,8 @@
 
 **TriMatrix** 是一个面向 **DaVinci Resolve（达芬奇）** 的交互式 3×3 色彩矩阵 OpenFX 插件。你不需要在 RGB Mixer 里手敲 9 个数字，直接在 Viewer 旁边的等边三角形上拖动 **R / G / B** 三个顶点，就能实时调整原色矩阵并同步观察画面与示波器。
 
+![TriMatrix 在 DaVinci Resolve 中的交互效果](docs/preview.jpg)
+
 ## 核心特点
 
 - **空间无关的等边三角形交互**：三原色完全对称，没有 CIE xy 色度图中绿色过大、蓝色挤在角落的手感问题。控件默认停靠在 **Viewer 画面右侧的画外空白区**，不遮挡画面。
