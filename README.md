@@ -9,7 +9,7 @@ English | [简体中文](README.zh-CN.md)
 - **Visual, space-independent triangle control**: Dragging an equilateral triangle is symmetric across R, G, and B (no squashed blue corner like a CIE xy diagram). The widget defaults to the **off-canvas margin to the right of the video frame** so it stays out of the way of your picture.
 - **RGB Mixer luminance behavior by construction**: Every solved 3×3 matrix has **row sums locked to `1.0`**, so neutral grays and white balance never shift — identical to Resolve's RGB Mixer with *Preserve Luminance* enabled.
 - **Optional Strict Luma Lock (CIE Y)**: One toggle projects the matrix onto the constant-luminance 3×3 subspace of the selected input gamut while still keeping row sums at `1.0`.
-- **Linear-light color management**: Input/output gamut (14 gamuts) and transfer curves (16 curves, referencing [OpenDRT](https://github.com/jedypod/open-display-transform)) decode to linear light before applying the 3×3 matrix and re-encode cleanly afterward.
+- **Linear-light color management**: Input/output gamut (14 gamuts) and transfer curves (16 curves, referencing [OpenDRT](https://github.com/jedypod/open-display-transform)) decode to linear light, apply the triangle matrix internally in **ACEScg (AP1)** for consistent ergonomics across all camera gamuts, and re-encode cleanly afterward.
 - **Pure 3×3 kernel**: Zero spatial awareness (`setNoSpatialAwareness(true)`), so Resolve can bake the node directly into a **3D LUT**, and the live 9-number readout in the Inspector can be copied straight into Resolve's RGB Mixer or a DCTL.
 
 > **Platform status**: Currently built and tested on **macOS Apple Silicon (`arm64`) + DaVinci Resolve (Metal)**. Windows, Linux, and Baselight have not been tested.
@@ -45,12 +45,14 @@ sudo cp -fr TriMatrix.ofx.bundle /Library/OFX/Plugins/
 
 ---
 
-## Usage in DaVinci Resolve
+## How to Use (Quick Start)
 
-1. Drop **TriMatrix** onto a Color page node.
-2. Set **Input Gamut** / **Input Transfer** to match your timeline working space (defaults to `DaVinci Wide Gamut` / `DaVinci Intermediate`; leave Output on `Same as Input` to use it as a drop-in creative matrix).
-3. Switch the bottom-left Viewer dropdown to **OpenFX Overlay**.
-   - The triangle appears in the dark margin to the **right of the frame** (`HUD Position = 1.24, 0.50`). If your Viewer is filled edge-to-edge, zoom out slightly (e.g. `75%–85%`) or drag the disc anywhere you like.
+1. **Add the node**: On DaVinci Resolve's **Color** page, drag **TriMatrix** (`OpenFX → TriMatrix`) onto a node.
+2. **Match your input space**: Open **Color Management** in the Inspector and set **Input Gamut** and **Input Transfer** to match your timeline or clip (defaults to `DaVinci Wide Gamut` / `DaVinci Intermediate`). Keep Output on `Same as Input` to use it as a transparent creative matrix node.
+3. **Turn on `OpenFX Overlay` (Required to see & drag the triangle)**:
+   - Click the small overlay mode dropdown at the **bottom-left of the Viewer** (next to the on-screen controls icon) and select **`OpenFX Overlay`**.
+   - The triangle appears on a translucent gray backdrop in the **margin to the right of the video frame** so it stays off your image. If the frame fills the Viewer edge-to-edge, zoom the Viewer out slightly (e.g. `75%–85%`) or drag the gray backdrop to reposition it anywhere.
+4. **Drag to grade**: Pull the **R / G / B** handles directly while watching the image and scopes update live. Use **Target (Creative)** for direct primary pushing, or **Source (Inverse)** for inverse correction. Toggle **Strict Luma Lock** if you also want saturated colors to hold constant CIE Y luminance.
 
 ### Shortcuts on the Triangle
 

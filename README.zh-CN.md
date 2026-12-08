@@ -9,7 +9,7 @@
 - **空间无关的等边三角形交互**：三原色完全对称，没有 CIE xy 色度图中绿色过大、蓝色挤在角落的手感问题。控件默认停靠在 **Viewer 画面右侧的画外空白区**，不遮挡画面。
 - **天然等价 RGB Mixer 亮度保持**：解算出的 3×3 矩阵**每行之和严格等于 `1.0`**，中性灰阶和白平衡绝对不动，与达芬奇原生 RGB Mixer 勾选 *Preserve Luminance* 一致。
 - **可选 Strict Luma Lock（严格 CIE Y 保亮）**：勾选后通过纯 3×3 投影同时锁死当前色域的 CIE Y 亮度权重，行和仍保持 `1.0`。
-- **线性光输入/输出色彩转换**：内置 14 种色域与 16 种传输曲线（参考 [OpenDRT](https://github.com/jedypod/open-display-transform)），严格在线性光下完成矩阵运算后再编码输出。
+- **线性光输入/输出色彩转换**：内置 14 种色域与 16 种传输曲线（参考 [OpenDRT](https://github.com/jedypod/open-display-transform)），先在线性光下统一转入 **ACEScg (AP1)** 执行三角形矩阵（不同摄影机色域下手感完全一致），再无损转回输出编码。
 - **纯 3×3 像素级内核**：无空间邻域依赖，支持达芬奇原生 **Generate LUT** 直接烘焙 3D LUT；Inspector 面板实时显示 9 个矩阵系数，可直接抄录进 RGB Mixer 或 DCTL。
 
 > **支持范围说明**：目前仅在 **macOS Apple Silicon (`arm64`) + DaVinci Resolve (Metal)** 上编译并实测，暂未测试 Windows、Linux 或 Baselight。
@@ -45,12 +45,14 @@ sudo cp -fr TriMatrix.ofx.bundle /Library/OFX/Plugins/
 
 ---
 
-## 在达芬奇中使用
+## 快速上手（怎么用）
 
-1. 在 Color（调色）页将 **TriMatrix** 拖到节点上。
-2. 将 **Input Gamut / Input Transfer** 设为当前时间线工作空间（默认 `DaVinci Wide Gamut` / `DaVinci Intermediate`；Output 保持 `Same as Input` 即为透明创意矩阵节点）。
-3. 将 Viewer 左下角切换为 **OpenFX Overlay**：
-   - 三角形默认出现在画面**右侧画外区域**（`HUD Position = 1.24, 0.50`）。如果当前 Viewer 画面铺满窗口，滚轮稍微缩小一点（如 `75%–85%`）即可完整露出，也可以按住圆盘空白处拖到任意位置。
+1. **挂载插件**：在达芬奇 **Color（调色）** 页右侧 Effects 库搜索 **TriMatrix**，拖到节点上。
+2. **设置输入色彩空间**：在右侧参数面板展开 **Color Management**，将 **Input Gamut** 与 **Input Transfer** 设为当前时间线或素材的色彩空间（默认 `DaVinci Wide Gamut` / `DaVinci Intermediate`）；Output 保持 `Same as Input` 即可作为透明调色节点。
+3. **开启 `OpenFX Overlay`（关键一步，否则看不到三角形）**：
+   - 点击 **Viewer（检视器）左下角** 的画面叠加控件下拉菜单，切换为 **`OpenFX Overlay`**。
+   - 带有半透明灰底的等边三角形默认停靠在**画面右侧画外区**，不遮挡画面。如果当前画面铺满 Viewer，滚轮稍微缩小一点（如 `75%–85%`）即可完整露出，也可以按住灰底空白处把它拖到任意位置。
+4. **拖拽调色**：直接拖动 **R / G / B** 三个顶点，画面与示波器会实时跟随变化。默认 **Target (Creative)** 为所见即所得创意映射，**Source (Inverse)** 为逆向校色；勾选 **Strict Luma Lock** 可额外锁死彩色的物理亮度（CIE Y）。
 
 ### 交互快捷键
 
